@@ -1,114 +1,80 @@
-name: 5YD Study - Android APK Build
+name: Android APK Build & Release
 
 on:
-  workflow_dispatch:
-
   push:
-    branches:
-      - main
-      - master
+    branches: [ main, master ]
+
+  pull_request:
+    branches: [ main, master ]
+
+  workflow_dispatch:
+    inputs:
+      build_signed_release:
+        description: 'Build signed Release APK'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 concurrency:
-  group: 5yd-study-build-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build 5YD Study APK
+
+  validate-wrapper:
+    name: Validate Gradle Wrapper
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+
+  build-debug:
+    name: Test & Build Debug APK
+    needs: validate-wrapper
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
-
-      # 1. Download repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 2. Find and extract project ZIP
-      - name: Extract Project ZIP
-        shell: bash
-        run: |
-          set -e
-
-          ZIP_FILE=$(find . -maxdepth 3 -type f \
-            -iname "5YD-Study-Final-Source*.zip" \
-            | head -n 1)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: Project ZIP not found!"
-            exit 1
-          fi
-
-          echo "Found project: $ZIP_FILE"
-
-          mkdir -p extracted
-
-          unzip -q "$ZIP_FILE" -d extracted
-
-          echo "Project extracted successfully."
-
-      # 3. Locate Android project
       - name: Locate Android Project
         id: project
         shell: bash
         run: |
           set -e
 
-          GRADLEW=$(find extracted \
-            -type f \
-            -name gradlew \
-            -print -quit)
-
-          if [ -z "$GRADLEW" ]; then
+          if [ -f "./gradlew" ]; then
+            DIR="."
+          elif [ -f "./5YD-Study/gradlew" ]; then
+            DIR="./5YD-Study"
+          else
             echo "ERROR: gradlew not found!"
-            find extracted -maxdepth 5 -type f | head -200
+            find . -maxdepth 5 -type f | head -200
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
-          echo "Project directory: $PROJECT_DIR"
+          echo "Project directory: $DIR"
 
-          if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && \
-             [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
-            echo "ERROR: Gradle settings file missing!"
-            exit 1
-          fi
-
-          if [ ! -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
-            echo "ERROR: Gradle wrapper properties missing!"
-            exit 1
-          fi
-
-          if [ ! -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
-            echo "ERROR: Gradle wrapper JAR missing!"
-            exit 1
-          fi
-
-          if [ ! -d "$PROJECT_DIR/app" ]; then
-            echo "ERROR: Android app module missing!"
-            exit 1
-          fi
-
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-      # 4. Setup Java 17
       - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 5. Setup Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: ''
 
-      # 6. Install required Android SDK packages
       - name: Install Android SDK Components
         shell: bash
         run: |
@@ -119,23 +85,28 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      # 7. Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: ${{ steps.project.outputs.dir }}
 
-      # 8. Make Gradle executable
       - name: Prepare Gradle Wrapper
         working-directory: ${{ steps.project.outputs.dir }}
         run: chmod +x gradlew
 
-      # 9. Verify build environment
       - name: Verify Build Environment
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
           java -version
           ./gradlew --version
 
-      # 10. Build APK
+      - name: Run Unit Tests
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          ./gradlew testDebugUnitTest \
+            --no-daemon \
+            --stacktrace
+
       - name: Build Debug APK
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
@@ -143,42 +114,152 @@ jobs:
             --no-daemon \
             --stacktrace
 
-      # 11. Verify APK
       - name: Verify APK
         working-directory: ${{ steps.project.outputs.dir }}
         run: |
-          APK="app/build/outputs/apk/debug"
+          APK_DIR="app/build/outputs/apk/debug"
 
-          if [ ! -d "$APK" ]; then
-            echo "ERROR: APK output directory missing!"
+          if ! find "$APK_DIR" -name "*.apk" -type f | grep -q .; then
+            echo "ERROR: Debug APK was not generated!"
             exit 1
           fi
 
-          find "$APK" -name "*.apk" -type f
+          echo "APK generated successfully."
 
-          if ! find "$APK" -name "*.apk" -type f | grep -q .; then
-            echo "ERROR: APK was not generated!"
-            exit 1
-          fi
-
-      # 12. Upload APK
-      - name: Upload 5YD Study APK
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: 5YD-Study-APK
+          name: 5YD-Study-debug-apk
           path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      # 13. Upload build reports if failed
-      - name: Upload Build Reports
-        if: always()
+      - name: Upload Debug Failure Logs
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: 5YD-Study-Build-Reports
+          name: 5YD-Study-debug-failure-logs
           path: |
-            extracted/**/build/reports/
-            extracted/**/build/outputs/logs/
+            **/build/reports/
+            **/build/test-results/
+            **/build/outputs/logs/
           if-no-files-found: ignore
           retention-days: 14
 
+
+  build-release:
+    name: Build Signed Release APK
+    needs: [validate-wrapper, build-debug]
+
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_signed_release == true }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Locate Android Project
+        id: project
+        shell: bash
+        run: |
+          set -e
+
+          if [ -f "./gradlew" ]; then
+            DIR="."
+          elif [ -f "./5YD-Study/gradlew" ]; then
+            DIR="./5YD-Study"
+          else
+            echo "ERROR: gradlew not found!"
+            exit 1
+          fi
+
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Signing Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+
+          if [ -z "$KEYSTORE_BASE64" ] || \
+             [ -z "$KEYSTORE_PASSWORD" ] || \
+             [ -z "$KEY_ALIAS" ] || \
+             [ -z "$KEY_PASSWORD" ]; then
+            echo "ERROR: Missing signing secrets."
+            exit 1
+          fi
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK Components
+        shell: bash
+        run: |
+          set -e
+
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: ${{ steps.project.outputs.dir }}
+
+      - name: Prepare Gradle Wrapper
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: chmod +x gradlew
+
+      - name: Decode Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode \
+            > "${{ runner.temp }}/release.jks"
+
+      - name: Build Signed Release APK
+        working-directory: ${{ steps.project.outputs.dir }}
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease \
+            --no-daemon \
+            --stacktrace
+
+      - name: Clean Temporary Keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/release.jks"
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5YD-Study-release-apk
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Release Failure Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5YD-Study-release-failure-logs
+          path: |
+            **/build/reports/
+            **/build/outputs/logs/
+          if-no-files-found: ignore
+          retention-days: 14
