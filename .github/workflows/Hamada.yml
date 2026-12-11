@@ -18,19 +18,40 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Find Android Project
+      - name: Extract Project ZIP
+        shell: bash
+        run: |
+          set -e
+
+          ZIP_FILE=$(find . -maxdepth 2 -type f \
+            -iname "5YD-Study-Final-Source*.zip" \
+            | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: Project ZIP not found!"
+            exit 1
+          fi
+
+          echo "Found: $ZIP_FILE"
+
+          mkdir -p extracted
+          unzip -q "$ZIP_FILE" -d extracted
+
+          echo "ZIP extracted successfully"
+
+          find extracted -name gradlew -type f
+
+      - name: Locate Android Project
         id: project
         shell: bash
         run: |
-          echo "Searching for Gradle project..."
+          set -e
 
-          GRADLEW=$(find . -type f -name gradlew \
-            -not -path "*/.gradle/*" | head -n 1)
+          GRADLEW=$(find extracted -type f \
+            -name gradlew | head -n 1)
 
           if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found!"
-            echo "Repository structure:"
-            find . -maxdepth 5 -type f | head -200
+            echo "ERROR: gradlew not found after extraction!"
             exit 1
           fi
 
@@ -38,11 +59,15 @@ jobs:
 
           if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && \
              [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
-            echo "ERROR: Gradle settings file not found!"
+            echo "ERROR: Gradle settings missing!"
             exit 1
           fi
 
-          echo "Project found: $PROJECT_DIR"
+          if [ ! -d "$PROJECT_DIR/app" ]; then
+            echo "ERROR: Android app module missing!"
+            exit 1
+          fi
+
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Setup JDK 17
@@ -84,8 +109,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 5YD-Study-Build-Reports
-          path: |
-            **/build/reports/
-            **/build/outputs/logs/
+          path: extracted/**/build/reports/
           if-no-files-found: ignore
           retention-days: 14
