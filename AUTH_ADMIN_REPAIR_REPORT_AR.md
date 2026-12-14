@@ -57,6 +57,7 @@
 | حذف بيانات الاختبار | 2/2 حسابات، 0 أخطاء تنظيف |
 | **المجموع الحقيقي** | **46/46 ناجحًا** |
 | اختبارات TypeScript | **38/38 ناجحًا** |
+| اختبارات Android على GitHub Actions | **231/231 ناجحًا، 0 فشل، 0 تخطي** |
 
 القاعدة `(default)` تعمل في `europe-west3` ضمن AI shared quota المجانية، والقواعد منشورة فعليًا. التفاصيل في `FIREBASE_SETUP.md` و`firestore-live-test-results.json`.
 
