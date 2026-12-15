@@ -76,10 +76,10 @@
 
 ## 7. بناء Android الحالي
 
-- GitHub Actions run: `49207253674` على الفرع `fix/auth-admin-cloud-backend`.
-- اختبارات Android: **231/231 ناجحة، 0 فشل، 0 أخطاء، 0 تخطي**.
-- `assembleDebug`: ناجح، وتم رفع artifact والتحقق من APK Signature Scheme v2.
-- الملف: `5YD-Study-direct-firestore-debug.apk`.
+- البناء المحلي: `:app:testDebugUnitTest` و`:app:assembleDebug` بعد إصلاح تسجيل الدخول.
+- اختبارات Android: **233/233 ناجحة، 0 فشل، 0 أخطاء، 0 تخطي**.
+- `assembleDebug`: ناجح محليًا، وتم التحقق من APK Signature Scheme v2.
+- الملف: `5YD-Study-login-fixed-debug.apk`.
 - الحجم: **72,112,138 bytes**.
-- SHA-256: `250701ca5a0c347a4913379758dbc2e7c7dd689aaed8c2e337213422dcb4ca7e`.
+- SHA-256: `473b04bfcd4703835e801e1b3fa8651352e1fe9a23c0617cace5ca4052eb3203`.
 - هذا Debug APK للتثبيت والاختبار المباشر، وليس Release موقّعًا للنشر على Google Play.
