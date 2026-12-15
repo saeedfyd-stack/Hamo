@@ -77,9 +77,9 @@
 ## 7. بناء Android الحالي
 
 - البناء المحلي: `:app:testDebugUnitTest` و`:app:assembleDebug` بعد إصلاح تسجيل الدخول.
-- اختبارات Android: **233/233 ناجحة، 0 فشل، 0 أخطاء، 0 تخطي**.
+- اختبارات Android: **234/234 ناجحة، 0 فشل، 0 أخطاء، 0 تخطي**.
 - `assembleDebug`: ناجح محليًا، وتم التحقق من APK Signature Scheme v2.
-- الملف: `5YD-Study-login-fixed-debug.apk`.
-- الحجم: **72,112,138 bytes**.
-- SHA-256: `473b04bfcd4703835e801e1b3fa8651352e1fe9a23c0617cace5ca4052eb3203`.
+- الملف: `5YD-Study-pro-study-tools-debug.apk`.
+- الحجم: **72,130,802 bytes**.
+- SHA-256: `7b8215f40c2bea11f42bcf46b2604f0905ebff2d84030cb56591f25edacb9a2e`.
 - هذا Debug APK للتثبيت والاختبار المباشر، وليس Release موقّعًا للنشر على Google Play.
