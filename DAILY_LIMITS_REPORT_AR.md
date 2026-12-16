@@ -85,7 +85,8 @@
 | App Check بعد التفعيل وتقييد مفتاح Firebase | **HTTP 200 للرمز الصالح، و`READY` بعد التقييد** |
 | `assembleDebug` | ناجح |
 | `assembleRelease` لنسخة Preview | ناجح |
-| APK Signature Scheme v2 | تم التحقق منه |
+| GitHub Actions — التشغيل `49870068952` | **نجح: 247/247 Android و73/73 Firestore Emulator** |
+| APK Signature Scheme v2 | تم التحقق منه محليًا وعلى artifact من GitHub |
 
 تغطي الاختبارات الحية جميع العمليات التسع، واستقلال المواد والمستخدمين، ومنع الحذف والتصفير وتغيير التاريخ، والتجديد في اليوم الجديد، واستمرار الحد بعد جلسة دخول جديدة، وإلغاء الاشتراك من الأدمن. وتغطي اختبارات عميل Android أيضًا Pro الفعّال، والاشتراك المنتهي، والزيادة الذرّية، وبدء يوم جديد، والفشل الآمن عند غياب وقت الخادم.
 
@@ -98,9 +99,17 @@
 - **التوقيع:** APK Signature Scheme v2 — Verified.
 - **الشهادة:** `CN=5YD Preview, O=5YD Study, C=US`، وبصمة SHA-256 الخاصة بها مسجلة في إعداد Play Integrity.
 
+### Artifact الناتج عن GitHub Actions
+
+- رابط البناء: https://github.com/saeedfyd-stack/Hamo/actions/runs/49870068952
+- الملف داخل artifact `5YD-Study-APK`: `app-debug.apk` للاختبار وبناء CI.
+- الحجم: `74,245,761 bytes`
+- SHA-256: `f4db00adb4b1c80cbea6eb6a92aad47b52b0ab2219ca215cf36bc0c2df9be1ea`
+- تم التحقق من APK Signature Scheme v2 على الملف المنزّل من GitHub.
+
 ## 8. حدود التحقق
 
 - لم يتم ادعاء إجراء اختبار يدوي كامل على هاتف فعلي أو إعادة تثبيت فعلية على جهاز؛ اختبار استمرار العداد استخدم جلسة Firebase جديدة للحساب نفسه ضد الخادم الحقيقي.
 - اختبار Firebase AI SDK الحقيقي استخدم Android/Robolectric وApp Check debug token مسجلًا؛ لم يتم بعد إثبات Play Integrity على هاتف فعلي، لذلك يجب اختبار Preview Release على الجهاز قبل توزيعه على الطلاب.
-- نتائج Android والبناء المذكورة هنا محلية حتى يكتمل تشغيل GitHub Actions للالتزام الجديد.
+- نجح GitHub Actions بالفعل في التشغيل `49870068952` على الالتزام `e9b8a3d`. نسخة Preview Release المذكورة أعلاه مبنية محليًا بشهادة Preview، بينما artifact الخاص بـGitHub هو Debug APK للتحقق من البناء والاختبارات.
 - ملفات النتائج الكاملة موجودة في `firestore-daily-live-test-results.json` و`firestore-live-test-results.json` و`firestore-rules-emulator-results.json`، ولا تحتوي على كلمات مرور أو رموز جلسات.
