@@ -60,10 +60,14 @@
 
 ## 5. HTTPS والذكاء الاصطناعي
 
-- لم يتم وضع رابط HTTPS وهمي أو ادعاء وجود Backend غير موجود.
-- `fiveyd.aiProxyBaseUrl` ما زال فارغًا؛ خدمة AI السحابية وتفريغ الصوت السحابي تحتاج endpoint حقيقيًا آمنًا قبل تشغيلها.
-- محادثة المادة تستطيع استخدام إجابات محلية مستخرجة من محتوى المصادر الفعلي عندما لا تكون خدمة AI السحابية مهيأة.
-- لم تتم إضافة Railway أو Cloud Functions أو بوابة دفع أو مفاتيح سرية داخل كود Android.
+- تم استبدال طلب رابط الخادم الوسيط بتكامل مباشر مع **Firebase AI Logic + Gemini Developer API**؛ لا يحتاج التطبيق رابط HTTPS خاصًا به ولا Railway أو Cloud Functions.
+- مشروع `fiveyd-study-ai` مخصص للـAI فقط، بينما يبقى مشروع Firebase الحالي للحسابات وFirestore والاشتراكات دون تغيير.
+- تم تفعيل Firebase AI Logic وGemini Developer API وApp Check وPlay Integrity دون تفعيل الفوترة.
+- النموذج الافتراضي هو `gemini-3.8-flash` بعد نجاحه فعليًا؛ وتم اختبار رد `READY` من الطلب المباشر ومن Firebase AI SDK مع App Check.
+- تم تفعيل App Check، وقبول رمز صالح برد HTTP 200، ثم إعادة نجاح الطلب بعد تقييد مفتاح Firebase على خدمات Firebase المطلوبة فقط.
+- لا يوجد مفتاح Gemini أو رمز debug أو كلمة مرور داخل كود Android. مفتاح Firebase العام مقيد ولا يسمح باستدعاء `generativelanguage.googleapis.com` مباشرة.
+- تفريغ الصوت يستخدم نفس اتصال Firebase AI Logic عند طلبه، ولا يتم رفع التسجيلات للتخزين السحابي أو مزامنة الدراسة.
+- تفاصيل الإعداد موثقة في `FIREBASE_AI_SETUP.md`.
 
 ## 6. نتائج الاختبارات
 
@@ -76,20 +80,27 @@
 | تنظيف اختبار الحدود الحي | حذف **2/2** حسابات مؤقتة، 0 أخطاء |
 | تنظيف اختبار الحسابات والاشتراكات | حذف **2/2** حسابات مؤقتة، 0 أخطاء |
 | تجميع قواعد Firestore ونشرها | ناجح، وتم إصدارها إلى `cloud.firestore` |
+| طلب Gemini المباشر عبر Firebase AI Logic | **HTTP 200 — النص `READY`** |
+| Firebase AI SDK + App Check في اختبار Android/Robolectric حقيقي | **ناجح — النص `READY`** |
+| App Check بعد التفعيل وتقييد مفتاح Firebase | **HTTP 200 للرمز الصالح، و`READY` بعد التقييد** |
 | `assembleDebug` | ناجح |
+| `assembleRelease` لنسخة Preview | ناجح |
 | APK Signature Scheme v2 | تم التحقق منه |
 
 تغطي الاختبارات الحية جميع العمليات التسع، واستقلال المواد والمستخدمين، ومنع الحذف والتصفير وتغيير التاريخ، والتجديد في اليوم الجديد، واستمرار الحد بعد جلسة دخول جديدة، وإلغاء الاشتراك من الأدمن. وتغطي اختبارات عميل Android أيضًا Pro الفعّال، والاشتراك المنتهي، والزيادة الذرّية، وبدء يوم جديد، والفشل الآمن عند غياب وقت الخادم.
 
 ## 7. ملف APK
 
-- **النوع:** Debug APK للاختبار، وليس Release موقّعًا للنشر على المتجر.
-- **الحجم:** `72,149,130 bytes`
-- **SHA-256:** `14d3267451e6043bd99378ecc05e61fa7701d448177ab0bf66a1ee9dd015cc20`
+- **الملف:** `5YD-Study-firebase-ai-preview.apk`
+- **النوع:** Preview Release موقّع بشهادة محلية مسجلة لإعداد Play Integrity، وليس إصدارًا نهائيًا للنشر على Google Play.
+- **الحجم:** `48,113,560 bytes`
+- **SHA-256:** `6e0aa94381bc58aa3bc3decd85e9d5b477018ab2c0938fe7c342cad1eca00866`
 - **التوقيع:** APK Signature Scheme v2 — Verified.
+- **الشهادة:** `CN=5YD Preview, O=5YD Study, C=US`، وبصمة SHA-256 الخاصة بها مسجلة في إعداد Play Integrity.
 
 ## 8. حدود التحقق
 
 - لم يتم ادعاء إجراء اختبار يدوي كامل على هاتف فعلي أو إعادة تثبيت فعلية على جهاز؛ اختبار استمرار العداد استخدم جلسة Firebase جديدة للحساب نفسه ضد الخادم الحقيقي.
+- اختبار Firebase AI SDK الحقيقي استخدم Android/Robolectric وApp Check debug token مسجلًا؛ لم يتم بعد إثبات Play Integrity على هاتف فعلي، لذلك يجب اختبار Preview Release على الجهاز قبل توزيعه على الطلاب.
 - نتائج Android والبناء المذكورة هنا محلية حتى يكتمل تشغيل GitHub Actions للالتزام الجديد.
 - ملفات النتائج الكاملة موجودة في `firestore-daily-live-test-results.json` و`firestore-live-test-results.json` و`firestore-rules-emulator-results.json`، ولا تحتوي على كلمات مرور أو رموز جلسات.
