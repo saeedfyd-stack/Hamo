@@ -28,16 +28,17 @@ The AI Logic config was initialized through the supported `updateConfig` API. Th
 - Firebase AI Logic App Check enforcement is enabled for `firebaseml.googleapis.com`.
 - The Android Firebase API key is restricted to `firebasevertexai.googleapis.com`, `firebaseappcheck.googleapis.com`, and `playintegrity.googleapis.com`.
 - `generativelanguage.googleapis.com` is **not** allowed on the client Firebase API key. Gemini calls go through Firebase AI Logic, not through a client-held Gemini key.
-- Debug builds use the App Check debug provider. Debug tokens are generated locally and are never committed to source.
-- Preview/release builds use Play Integrity. The preview app is configured for off-Play distribution with `allowUnrecognizedVersion=true`, `MEETS_DEVICE_INTEGRITY`, and no `LICENSED` requirement.
+- Both debug and preview/release builds use Play Integrity; no debug-token provider is shipped in any app variant.
+- The debug and preview Android apps are configured for off-Play distribution with `allowUnrecognizedVersion=true`, `MEETS_DEVICE_INTEGRITY`, and no `LICENSED` requirement. Their app IDs are selected per Gradle build type.
+- The known GitHub/local debug signing SHA-256 fingerprints are registered for the debug app; Play Integrity accepts sideloaded versions by design.
 - The preview signing keystore and its passwords are local-only files under `.tooling`, excluded from the source archive and reports.
 
 ## Verified live checks
 
 - A direct Firebase AI Logic request returned `READY` using `gemini-3.8-flash`.
-- The Firebase AI SDK, running with an App Check debug provider and a registered debug token, returned `READY` in an Android/Robolectric live test.
-- App Check enforcement returned HTTP 200 for a valid attestation.
-- The same valid-attestation request returned `READY` after restricting the Firebase API key.
+- The Firebase AI SDK, running in Android/Robolectric with a registered App Check debug token during verification, returned `READY`. That temporary debug token was revoked after the test.
+- A valid App Check attestation was accepted with HTTP 200, and a Gemini request returned `READY` after restricting the Firebase API key.
+- The current shipped debug and preview variants now use Play Integrity; no debug token is embedded or required.
 
 The preview APK still needs a physical-device Play Integrity check. The local Robolectric test verifies the SDK/App Check/network path; it does not prove Play Integrity on a handset.
 
