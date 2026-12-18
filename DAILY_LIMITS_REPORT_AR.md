@@ -92,7 +92,7 @@
 | طلب Gemini المباشر عبر Firebase AI Logic | **HTTP 200 — النص `READY`** |
 | Firebase AI SDK + App Check في اختبار Android/Robolectric | **ناجح — `READY` باستخدام رمز اختبار مؤقت أُلغي بعده** |
 | `assembleDebug` و`assembleRelease` | ناجحان |
-| GitHub Actions — التشغيل `49870068952` | نجح على التزام أقدم؛ **لم يُشغَّل على تعديلات 18 ديسمبر** |
+| GitHub Actions — التشغيل `50378718004` على الالتزام `bd713b5` | **نجح**: 247/247 Android، 80/80 قواعد Firestore، وAPK Debug مرفوع |
 | APK Signature Scheme v2 | تم التحقق منه على APK Preview وDebug المحليين |
 
 تغطي الاختبارات الحية جميع العمليات التسع، واستقلال المواد والمستخدمين، ومنع الحذف والتصفير وتغيير التاريخ، والتجديد في اليوم الجديد، واستمرار الحد بعد جلسة دخول جديدة، وإلغاء الاشتراك من الأدمن. وتغطي اختبارات عميل Android أيضًا Pro الفعّال، والاشتراك المنتهي، والزيادة الذرّية، وبدء يوم جديد، والفشل الآمن عند غياب وقت الخادم.
@@ -108,15 +108,16 @@
 
 ### Artifact الناتج عن GitHub Actions
 
-- رابط البناء: https://github.com/saeedfyd-stack/Hamo/actions/runs/49870068952
-- الملف داخل artifact `5YD-Study-APK`: `app-debug.apk` للاختبار وبناء CI.
-- الحجم: `74,245,761 bytes`
-- SHA-256: `f4db00adb4b1c80cbea6eb6a92aad47b52b0ab2219ca215cf36bc0c2df9be1ea`
-- تم التحقق من APK Signature Scheme v2 على الملف المنزّل من GitHub.
+- رابط التشغيل الناجح: https://github.com/saeedfyd-stack/Hamo/actions/runs/50378718004 — الالتزام `bd713b5`.
+- الملف داخل artifact `5YD-Study-APK`: `app-debug.apk`، حزمة الاختبار `com.fayed.study.debug` (منفصلة عن التطبيق الرئيسي `com.fayed.study`؛ لا تستخدمها كتحديث فوقه).
+- الحجم: `74,262,935 bytes`.
+- SHA-256: `1eceeb723c19988a55e9070e483493c426581ef1aedfb1ec626b7edbf33af547`.
+- توقيع APK Signature Scheme v2 صالح؛ بصمة شهادة CI هي `86533bc76354c21fab0c5d20f5574b4aaecba58f95f2d71965e8fff3a2650cda`.
+- فُحص DEX: يحتوي `PlayIntegrityAppCheckProviderFactory` ولا يحتوي App Check debug provider. هذا لا يثبت قبول Play Integrity على هاتف؛ يلزم اختبار الجهاز الفعلي.
 
 ## 8. حدود التحقق
 
 - لم يتم ادعاء إجراء اختبار يدوي كامل على هاتف فعلي أو إعادة تثبيت فعلية على جهاز؛ اختبار استمرار العداد استخدم جلسة Firebase جديدة للحساب نفسه ضد الخادم الحقيقي.
 - اختبار Firebase AI SDK استخدم Android/Robolectric ورمز App Check debug مؤقتًا مسجلًا للاختبار؛ أُلغي الرمز بعده. لم يتم بعد إثبات Play Integrity على هاتف فعلي، لذا يلزم اختبار Preview Release على الجهاز قبل توزيعه على الطلاب.
-- تشغيل GitHub Actions `49870068952` على الالتزام `e9b8a3d` تاريخي وأقدم من هذا المصدر. رفع المصدر المحدّث إلى الفرع يشغّل `.github/workflows/Hamada.yml`؛ يُراجع تبويب Actions للتحقق من نتيجة التشغيل الجديد. نسخة Preview Release أعلاه مبنية محليًا بشهادة Preview.
+- اكتمل GitHub Actions `50378718004` على الالتزام `bd713b5` بنجاح: اختبارات Emulator وAndroid ناجحة، وتم رفع APK Debug. Play Integrity على هاتف فعلي لم يُختبر بعد. نسخة Preview Release أعلاه مبنية محليًا بشهادة Preview.
 - ملفات النتائج الكاملة موجودة في `firestore-daily-live-test-results.json` و`firestore-live-test-results.json` و`firestore-rules-emulator-results.json`، ولا تحتوي على كلمات مرور أو رموز جلسات.
